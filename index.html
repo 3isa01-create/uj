@@ -3,67 +3,499 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>سجلات رحلات النقل مؤسسة أجرة ركاب</title>
+<title>سجلات رحلات النقل - مؤسسة أجرة ركاب</title>
+<script src="data.js"></script>
 <style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; height: 100%; background: #eef2f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-  
-  #topbar { background: #1e293b; color: white; padding: 14px 20px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.2); position: sticky; top: 0; z-index: 100; }
-  #topbar h1 { margin: 0 0 12px 0; font-size: 19px; font-weight: bold; }
-  
-  .tabs { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-  .tab-btn { background: #334155; color: #cbd5e1; border: none; padding: 10px 22px; font-size: 15px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.2s all; }
-  .tab-btn:hover { background: #475569; color: white; }
-  .tab-btn.active { background: #2563eb; color: white; }
-  
-  /* تنسيق قسم الإعداد والروابط */
-  #credits { margin-top: 8px; font-size: 14px; color: #94a3b8; display: flex; justify-content: center; align-items: center; gap: 10px; }
-  #credits a { color: #cbd5e1; text-decoration: none; font-size: 16px; transition: transform 0.2s; display: inline-block; }
-  #credits a:hover { color: white; transform: scale(1.2); }
-  
-  #frames-container { position: relative; width: 100%; height: calc(100vh - 120px); }
-  iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; display: none; background: #eef2f5; }
-  iframe.active { display: block; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #eef2f5; color: #222; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+header { background: #1e293b; color: #fff; padding: 14px 20px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+header h1 { margin: 0; font-size: 19px; }
+#credits { margin-top: 6px; font-size: 13px; color: #94a3b8; display: flex; justify-content: center; align-items: center; gap: 10px; }
+#credits a { color: #cbd5e1; text-decoration: none; font-size: 16px; display: inline-block; transition: transform .2s; }
+#credits a:hover { color: #fff; transform: scale(1.2); }
+
+.layout { max-width: 720px; margin: 20px auto; padding: 0 16px; display: block; }
+.layout > .panel { min-width: 0; margin-bottom: 20px; }
+
+.panel { background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,.08); padding: 20px; }
+.panel h2 { margin: 0 0 12px; font-size: 16px; color: #1e3a8a; }
+
+/* اختيار نوع المستند */
+.types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 4px; }
+@media (max-width: 520px) { .types { grid-template-columns: repeat(2, 1fr); } }
+.types button { padding: 12px 6px; font-size: 14px; font-weight: bold; color: #334155; background: #e2e8f0; border: 2px solid transparent; border-radius: 8px; cursor: pointer; font-family: inherit; transition: .15s; }
+.types button:hover { background: #cbd5e1; }
+.types button.active { background: #2563eb; color: #fff; }
+
+.field { margin-bottom: 13px; }
+.field.hidden, .hidden { display: none !important; }
+label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 5px; }
+input, select { width: 100%; padding: 10px; font-size: 15px; font-family: inherit; border: 1px solid #ccc; border-radius: 6px; outline: none; background: #fff; }
+input:focus, select:focus { border-color: #2563eb; }
+input[readonly] { background: #f8fafc; color: #555; }
+.sub { margin-top: 8px; }
+hr { border: none; border-top: 1px solid #e5e7eb; margin: 16px 0; }
+
+.seg { display: flex; gap: 0; border: 1px solid #94a3b8; border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
+.seg button { flex: 1; padding: 9px; font-size: 14px; font-weight: bold; background: #fff; color: #334155; border: none; cursor: pointer; font-family: inherit; }
+.seg button.active { background: #334155; color: #fff; }
+
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions button { flex: 1 1 30%; min-width: 100px; padding: 12px 8px; font-size: 14px; font-weight: bold; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-family: inherit; }
+.b-print { background: #2563eb; } .b-print:hover { background: #1d4ed8; }
+.b-pdf { background: #16a34a; } .b-pdf:hover { background: #15803d; }
+.b-img { background: #0284c7; } .b-img:hover { background: #0369a1; }
+.actions button:disabled { opacity: .5; cursor: wait; }
+
+#progress { display: none; margin-top: 12px; background: #e2e8f0; border-radius: 6px; height: 24px; position: relative; overflow: hidden; }
+#progressBar { height: 100%; width: 0; background: #2563eb; transition: width .1s; }
+#progressText { position: absolute; inset: 0; text-align: center; font-size: 13px; font-weight: bold; line-height: 24px; color: #1e293b; }
+
+/* المعاينة */
+#previewBox { direction: ltr; margin: 0 auto; overflow: hidden; }
+#scaler { width: 800px; transform-origin: top left; }
+.sheet { display: none; position: relative; width: 800px; height: 1131px; background: #fff; box-shadow: 0 0 12px rgba(0,0,0,.18); direction: rtl; overflow: hidden; }
+.sheet.active { display: block; }
+.sheet > img { position: absolute; inset: 0; width: 800px; height: 1131px; z-index: 1; }
+.f { position: absolute; z-index: 2; font-weight: bold; color: #000; white-space: nowrap; }
+
+/* سجل الفحص */
+#i_driver, #i_plate, #i_date { top: 264px; font-size: 15px; text-align: center; transform: translateY(-50%); overflow: hidden; text-overflow: ellipsis; }
+#i_driver { right: 48px; width: 275px; }
+#i_plate { right: 325px; width: 114px; }
+#i_date { right: 442px; width: 310px; font-family: Arial, sans-serif; letter-spacing: .5px; }
+
+/* كشف الركاب */
+#m_driver, #m_date, #m_plate, #m_route, #m_nat, #m_ben { font-size: 17px; }
+#m_driver { top: 210px; right: 556px; }
+#m_date { top: 210px; right: 387px; }
+#m_ben { top: 205px; right: 35px; width: 300px; white-space: normal; text-align: right; line-height: 1.2; font-size: 18px; font-weight: 800; }
+#m_plate { top: 274px; right: 556px; }
+#m_route { top: 274px; right: 387px; }
+#m_nat { top: 274px; right: 35px; }
+
+/* العقد */
+.c-date { position: absolute; z-index: 2; top: 32.6%; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 27px; color: #123a63; line-height: 1.3; }
+.c-box { position: absolute; z-index: 2; top: 39.2%; left: 5.2%; right: 5.2%; bottom: 19.3%; font-size: 17.6px; line-height: 1.95; color: #16324f; text-align: justify; overflow: hidden; padding: 12.8px 3px 3px; }
+.c-box p { margin: 0 0 .9em; }
+.cv { position: absolute; z-index: 2; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; font-weight: 700; color: #011f5d; line-height: 1.2; font-size: 20px; }
+.cv.r { justify-content: flex-start; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sect { font-size: 13px; color: #64748b; font-weight: bold; margin: 4px 0 10px; }
+.c-box .bold { font-weight: 700; color: #0d2338; }
 </style>
 </head>
 <body>
 
-<div id="topbar">
-  <h1>سجلات رحلات النقل مؤسسة أجرة ركاب</h1>
-  <div class="tabs">
-    <button class="tab-btn active" id="btn-inspection" onclick="showTab('inspection')">سجل الفحص</button>
-    <button class="tab-btn" id="btn-manifest" onclick="showTab('manifest')">كشف الركاب</button>
-    <button class="tab-btn" id="btn-contract" onclick="showTab('contract')">عقد النقل</button>
-  </div>
-  
-  <!-- قسم الحقوق والروابط المخفية -->
+<header>
+  <h1>سجلات رحلات النقل - مؤسسة أجرة ركاب</h1>
   <div id="credits">
     إعداد: عيسى إبراهيم
     <a href="tel:+966556548496" title="اتصال مباشر">📞</a>
     <a href="mailto:3isa01@gmail.com" title="إرسال بريد إلكتروني">📧</a>
     <a href="https://www.3isa01.com/2026/06/kif.html?m=1" title="زيارة الموقع" target="_blank">🌐</a>
-    <a href="admin.html" title="" aria-label="إدارة" style="font-size:12px;opacity:.25">⚙️</a>
+    <a href="admin.html" aria-label="إدارة" style="font-size:12px;opacity:.25">⚙️</a>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="panel">
+    <h2>ماذا تريد أن تطبع؟</h2>
+    <div class="types" id="types">
+      <button data-doc="manifest">كشف الركاب</button>
+      <button data-doc="inspection">سجل الفحص</button>
+      <button data-doc="contract">العقد</button>
+      <button data-doc="cash">سند قبض</button>
+    </div>
+    <hr>
+
+    <div class="field">
+      <label>السائق والمركبة</label>
+      <input id="driverSearch" placeholder="🔍 ابحث بالاسم أو اللوحة..." style="margin-bottom:6px">
+      <select id="driverSelect"></select>
+    </div>
+    <div class="field">
+      <label>رقم اللوحة</label>
+      <input id="plateInput" readonly>
+    </div>
+
+    <div class="field">
+      <label>الجهة المستفيدة</label>
+      <input id="benInput" value="مؤسسة تشغيل الفنادق">
+    </div>
+
+    <div class="field">
+      <label>الجنسية</label>
+      <select id="natSelect"></select>
+      <input id="natCustom" class="sub hidden" placeholder="مثال: كينيا - Kenya">
+    </div>
+
+    <div class="field">
+      <label>اتجاه الرحلة / الوجهة</label>
+      <select id="routeSelect"></select>
+      <input id="routeCustom" class="sub hidden" placeholder="اكتب الوجهة هنا">
+    </div>
+
+    <div class="field"><label>اسم منسق الرحلة (سند قبض)</label><input id="coordName"></div>
+    <div class="grid2">
+      <div class="field"><label>رقم الجواز</label><input id="passportNo" dir="ltr" style="text-align:right"></div>
+      <div class="field"><label>رقم التأشيرة</label><input id="visaNo" dir="ltr" style="text-align:right"></div>
+    </div>
+    <div class="field"><label>أجرة النقل</label><input id="fareInput" placeholder="مثال: 500 ريال"></div>
+
+    <div class="field">
+      <label id="dateLabel">التاريخ</label>
+      <input id="dateInput" type="date">
+    </div>
+
+    <div class="field">
+      <label>قالب الكشف</label>
+      <select id="tplSelect">
+        <option value="auto">تلقائي حسب عدد ركاب المركبة</option>
+        <option value="template_12.png">كشف 12</option>
+        <option value="template_20.png">كشف 20</option>
+        <option value="template_50.png">كشف 50</option>
+        <option value="custom">ارفع قالباً من جهازك...</option>
+      </select>
+      <input id="tplFile" type="file" accept="image/*" class="sub hidden">
+    </div>
+
+    <hr>
+    <div id="rangeBox">
+      <div class="seg">
+        <button data-range="day" class="active">يوم واحد</button>
+        <button data-range="month">الشهر كامل</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="b-print" id="btnView">👁️ عرض</button>
+      <button class="b-pdf" id="btnPdf">⬇️ PDF</button>
+      <button class="b-img" id="btnImg">🖼️ صورة</button>
+    </div>
+    <div id="progress"><div id="progressBar"></div><div id="progressText"></div></div>
+  </div>
+
+  <div class="panel hidden" id="previewPanel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h2 style="margin:0">المعاينة</h2>
+      <div style="display:flex;gap:8px">
+        <button class="b-print" id="btnPrint" style="padding:8px 14px;font-size:13px;font-weight:bold;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit">🖨️ طباعة</button>
+        <button id="btnHide" style="padding:8px 14px;font-size:13px;font-weight:bold;color:#fff;background:#64748b;border:none;border-radius:6px;cursor:pointer;font-family:inherit">إخفاء</button>
+      </div>
+    </div>
+    <div id="previewBox">
+      <div id="scaler">
+
+        <!-- سجل الفحص -->
+        <div class="sheet" id="sheet-inspection">
+          <img src="inspection.jpg" alt="">
+          <div id="i_driver" class="f"></div>
+          <div id="i_plate" class="f"></div>
+          <div id="i_date" class="f"></div>
+        </div>
+
+        <!-- كشف الركاب -->
+        <div class="sheet" id="sheet-manifest">
+          <img id="tplImg" src="template_50.png" alt="">
+          <div id="m_driver" class="f"></div>
+          <div id="m_ben" class="f"></div>
+          <div id="m_plate" class="f"></div>
+          <div id="m_nat" class="f"></div>
+          <div id="m_route" class="f"></div>
+          <div id="m_date" class="f"></div>
+        </div>
+
+        <!-- العقد -->
+        <div class="sheet" id="sheet-contract">
+          <img src="contract.png" alt="">
+          <div class="c-date">بتاريخ : <span id="c_date"></span></div>
+          <div class="c-box" id="c_text"></div>
+        </div>
+
+        <!-- سند قبض -->
+        <div class="sheet" id="sheet-cash">
+          <img src="contract-template.png" alt="">
+          <div class="cv r" id="k_date" style="font-size:17px"></div>
+          <div class="cv" id="k_p1">مؤسسة أجرة ركاب</div>
+          <div class="cv" id="k_ben"></div>
+          <div class="cv" id="k_coord"></div>
+          <div class="cv" id="k_pass"></div>
+          <div class="cv" id="k_visa"></div>
+          <div class="cv" id="k_route"></div>
+          <div class="cv" id="k_fare"><span id="k_fare_n"></span><span style="margin-right:.4em">ريال سعودي</span></div>
+          <div class="cv" id="k_dname"></div>
+          <div class="cv" id="k_did"></div>
+          <div class="cv" id="k_plate"></div>
+        </div>
+
+      </div>
+    </div>
   </div>
 </div>
 
-<div id="frames-container">
-  <iframe id="frame-inspection" src="inspection.html" class="active"></iframe>
-  <iframe id="frame-manifest" src="manifest.html"></iframe>
-  <iframe id="frame-contract" src="contract.html"></iframe>
-</div>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
-function showTab(name) {
-  // إخفاء/إظهار النوافذ
-  document.getElementById('frame-inspection').classList.toggle('active', name === 'inspection');
-  document.getElementById('frame-manifest').classList.toggle('active', name === 'manifest');
-  document.getElementById('frame-contract').classList.toggle('active', name === 'contract');
-  
-  // تفعيل/إلغاء تفعيل الأزرار
-  document.getElementById('btn-inspection').classList.toggle('active', name === 'inspection');
-  document.getElementById('btn-manifest').classList.toggle('active', name === 'manifest');
-  document.getElementById('btn-contract').classList.toggle('active', name === 'contract');
+const $ = id => document.getElementById(id);
+const NATIONALITIES = ['الهند - India','إندونيسيا - Indonesia','باكستان - Pakistan','بنغلاديش - Bangladesh','مصر - Egypt','أفغانستان - Afghanistan','نيبال - Nepal','ماليزيا - Malaysia','الصين - China','سنغافورة - Singapore','الجزائر - Algeria','المغرب - Morocco','العراق - Iraq','السودان - Sudan','اليمن - Yemen','تونس - Tunisia','الأردن - Jordan','سوريا - Syria','نيجيريا - Nigeria','إثيوبيا - Ethiopia','تشاد - Chad','غانا - Ghana','السنغال - Senegal','تركيا - Turkey','فرنسا - France','المملكة المتحدة - UK','الولايات المتحدة - USA','كندا - Canada','أستراليا - Australia'];
+// short = صيغة كشف الركاب، long = صيغة العقد
+const ROUTES = [
+  { short: 'جدة - مكة - جدة', long: 'جدة إلى مكة ثم العودة إلى جدة' },
+  { short: 'الطائف - مكة - الطائف', long: 'الطائف إلى مكة ثم العودة إلى الطائف' },
+  { short: 'المدينة - مكة - المدينة', long: 'المدينة المنورة إلى مكة ثم العودة إلى المدينة المنورة' },
+  { short: 'مكة - جدة - مكة', long: 'مكة المكرمة إلى جدة ثم العودة إلى مكة' },
+  { short: 'مكة - الطائف - مكة', long: 'مكة إلى الطائف ثم العودة إلى مكة' },
+  { short: 'مكة - المطار', long: 'مكة المكرمة الى المطار' },
+  { short: 'مكة - المدينة', long: 'مكة المكرمة إلى المدينة المنورة' }
+];
+const DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+
+let doc = 'manifest', range = 'day';
+try { const s = localStorage.getItem('doc_type'); if (['manifest','inspection','contract','cash'].includes(s)) doc = s; } catch (e) {}
+
+/* ---------- تعبئة القوائم ---------- */
+function fillDrivers(filter) {
+  const sel = $('driverSelect'), prev = sel.value;
+  sel.innerHTML = '';
+  transportData.forEach((d, i) => {
+    const t = `${d.driverName} (${d.plateNumber})`;
+    if (filter && !t.includes(filter)) return;
+    const o = document.createElement('option'); o.value = i; o.textContent = t; sel.appendChild(o);
+  });
+  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
 }
+fillDrivers('');
+$('natSelect').innerHTML = NATIONALITIES.map(n => `<option>${n}</option>`).join('') + '<option value="custom">-- أخرى (اكتب) --</option>';
+$('routeSelect').innerHTML = ROUTES.map((r, i) => `<option value="${i}">${r.short}</option>`).join('') + '<option value="custom">-- وجهة أخرى (كتابة يدوية) --</option>';
+
+function localISO(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+$('dateInput').value = localISO(new Date());
+
+/* ---------- القيم الحالية ---------- */
+const driver = () => transportData[$('driverSelect').value] || null;
+function route(kind) {
+  const v = $('routeSelect').value;
+  if (v === 'custom') return $('routeCustom').value.trim() || 'غير محدد';
+  return ROUTES[v][kind];
+}
+function nationality() {
+  const v = $('natSelect').value;
+  return v === 'custom' ? ($('natCustom').value.trim() || 'غير محدد') : v;
+}
+const arIndic = s => String(s).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+function parseISO(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+
+/* ---------- رسم الحقول على المستند ---------- */
+function paint(iso) {
+  const d = driver();
+  $('i_driver').textContent = d ? d.driverName : '';
+  $('i_plate').textContent = d ? d.plateNumber : '';
+  $('i_date').textContent = iso;
+
+  $('m_driver').textContent = d ? d.driverName : '';
+  $('m_plate').textContent = d ? d.plateNumber : '';
+  $('m_ben').textContent = $('benInput').value;
+  $('m_nat').textContent = nationality();
+  $('m_route').textContent = route('short');
+  $('m_date').textContent = iso;
+
+  const dt = iso ? parseISO(iso) : new Date();
+  const g = `${arIndic(String(dt.getDate()).padStart(2, '0'))} / ${arIndic(String(dt.getMonth() + 1).padStart(2, '0'))} / ${arIndic(dt.getFullYear())}م`;
+  $('c_date').textContent = g;
+  const ben = $('benInput').value.trim() || 'الجهة المستفيدة';
+  $('c_text').innerHTML = `
+    <p>تم الاتفاق على إبرام هذا العقد بين الطرفين المتعاقدين بناء على المادة (39) التاسعة والثلاثون من اللائحة المنظمة لنشاط النقل المتخصص وتأجير وتوجيه الحافلات والتي تنص على أنه يجب على الناقل إبرام عقد نقل مع الأطراف المحددين في المادة (40) قبل تنفيذ عمليات النقل على الطرق البرية وبما لا يخالف أحكام هذه اللائحة ووفقا للتلبية المتطلبات التي تحددها هيئة النقل.</p>
+    <p>وبناء على ما سبق فقد تم إبرام عقد النقل بين الأطراف التالية:</p>
+    <p class="bold">الطرف الأول: مؤسسة تشغيل الفنادق سجل تجاري رقم 7042012042</p>
+    <p class="bold">الطرف الثاني: مؤسسة أجرة ركاب سجل تجاري رقم: 7016077203</p>
+    <p>اتفق الطرفان على أن يقوم الطرف الثاني بعملية النقل للطرف الأول من <span class="bold"></span>، وذلك يوم <span class="bold">${DAYS[dt.getDay()]}</span> الموافق <span class="bold">${g}</span>، للمستفيد: <span class="bold"></span>.</p>`;
+  // إدخال النصوص الحرة عبر textContent لتفادي حقن HTML
+  const spans = $('c_text').querySelectorAll('p:last-child .bold');
+  spans[0].textContent = route('long');
+  spans[3].textContent = ben;
+}
+
+// مواضع خانات «سند قبض» على الصورة الأصلية (2482 بكسل): [يمين، يسار، أعلى، أسفل]
+const KB = 800 / 2482;
+const CASH_BOX = {
+  k_date: [1500, 2176, 600, 700], k_p1: [112, 1812, 1235, 1325], k_ben: [112, 1812, 1379, 1490],
+  k_coord: [938, 1812, 1660, 1772], k_pass: [494, 926, 1660, 1772], k_visa: [112, 484, 1660, 1772],
+  k_route: [133, 1760, 2024, 2136], k_fare: [133, 1760, 2148, 2259],
+  k_dname: [1306, 2358, 2903, 3002], k_did: [655, 1294, 2903, 3002], k_plate: [124, 644, 2903, 3002]
+};
+for (const id in CASH_BOX) {
+  const [x0, x1, y0, y1] = CASH_BOX[id], e = $(id);
+  e.style.left = (x0 * KB) + 'px'; e.style.top = (y0 * KB) + 'px';
+  e.style.width = ((x1 - x0) * KB) + 'px'; e.style.height = ((y1 - y0) * KB) + 'px';
+}
+function fitCash(e) {
+  let sz = e.id === 'k_date' ? 17 : 20; e.style.fontSize = sz + 'px';
+  while (e.scrollWidth > e.clientWidth && sz > 9) { sz -= 0.5; e.style.fontSize = sz + 'px'; }
+}
+function paintCash(iso) {
+  const d = driver(), dt = iso ? parseISO(iso) : new Date();
+  const set = (id, t) => { $(id).textContent = t; };
+  set('k_date', `${arIndic(String(dt.getDate()).padStart(2, '0'))} / ${arIndic(String(dt.getMonth() + 1).padStart(2, '0'))} / ${arIndic(dt.getFullYear())}م`);
+  set('k_ben', $('benInput').value.trim());
+  set('k_coord', $('coordName').value.trim());
+  set('k_pass', $('passportNo').value.trim());
+  set('k_visa', $('visaNo').value.trim());
+  set('k_route', route('long'));
+  const fv = $('fareInput').value.trim();
+  set('k_fare_n', fv);
+  $('k_fare_n').style.minWidth = fv ? '0' : '5ch';
+  set('k_dname', d ? d.driverName : '');
+  set('k_did', d ? d.idNumber : '');
+  set('k_plate', d ? d.plateNumber : '');
+  document.querySelectorAll('.cv').forEach(fitCash);
+}
+function refresh() { paint($('dateInput').value); paintCash($('dateInput').value); }
+
+/* ---------- القالب التلقائي لكشف الركاب ---------- */
+let customTpl = null;
+function applyTemplate() {
+  const v = $('tplSelect').value;
+  $('tplFile').classList.toggle('hidden', v !== 'custom');
+  if (v === 'custom') { if (customTpl) $('tplImg').src = customTpl; return; }
+  let src = v;
+  if (v === 'auto') {
+    const n = parseInt((driver() || {}).passengersCount, 10);
+    src = n <= 12 ? 'template_12.png' : n <= 20 ? 'template_20.png' : 'template_50.png';
+  }
+  $('tplImg').src = src;
+}
+$('tplFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => { customTpl = ev.target.result; $('tplImg').src = customTpl; };
+  r.readAsDataURL(f);
+};
+
+/* ---------- تبديل نوع المستند ---------- */
+function setDoc(name) {
+  doc = name;
+  try { localStorage.setItem('doc_type', name); } catch (e) {}
+  document.querySelectorAll('#types button').forEach(b => b.classList.toggle('active', b.dataset.doc === name));
+  document.querySelectorAll('.sheet').forEach(s => s.classList.toggle('active', s.id === 'sheet-' + name));
+  $('rangeBox').classList.toggle('hidden', name === 'contract' || name === 'cash');
+  if (name === 'contract' || name === 'cash') range = 'day';
+  setRange(range);
+  $('dateLabel').textContent = range === 'month' ? 'اختر أي يوم من الشهر المطلوب' : 'التاريخ';
+  refresh(); fit();
+}
+function setRange(r) {
+  range = r;
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('active', b.dataset.range === r));
+  $('btnImg').classList.toggle('hidden', r === 'month');
+  $('dateLabel').textContent = r === 'month' ? 'اختر أي يوم من الشهر المطلوب' : 'التاريخ';
+}
+document.querySelectorAll('#types button').forEach(b => b.onclick = () => setDoc(b.dataset.doc));
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setRange(b.dataset.range));
+
+/* ---------- أحداث الإدخال ---------- */
+$('driverSearch').oninput = e => { fillDrivers(e.target.value.trim()); onDriver(); };
+function onDriver() { const d = driver(); $('plateInput').value = d ? d.plateNumber : ''; applyTemplate(); refresh(); }
+$('driverSelect').onchange = onDriver;
+$('benInput').oninput = refresh;
+$('natSelect').onchange = () => { $('natCustom').classList.toggle('hidden', $('natSelect').value !== 'custom'); refresh(); };
+$('natCustom').oninput = refresh;
+$('routeSelect').onchange = () => { $('routeCustom').classList.toggle('hidden', $('routeSelect').value !== 'custom'); refresh(); };
+$('routeCustom').oninput = refresh;
+$('dateInput').onchange = refresh;
+['coordName','passportNo','visaNo','fareInput'].forEach(id => $(id).oninput = refresh);
+$('tplSelect').onchange = applyTemplate;
+
+/* ---------- ملاءمة المعاينة للشاشة ---------- */
+function fit() {
+  const box = $('previewBox'), pw = $('previewPanel').clientWidth || $('previewPanel').parentElement.clientWidth, s = Math.min(1, (pw - 40) / 800);
+  $('scaler').style.transform = `scale(${s})`;
+  box.style.width = (800 * s) + 'px';
+  box.style.height = (1131 * s) + 'px';
+}
+window.addEventListener('resize', fit);
+
+/* ---------- الالتقاط والإخراج ---------- */
+async function capture(scale) {
+  const sc = $('scaler'), prev = sc.style.transform, pp = $('previewPanel'), wasHidden = pp.classList.contains('hidden');
+  if (wasHidden) { pp.classList.remove('hidden'); pp.style.cssText = 'position:absolute;left:-9999px;top:0;width:900px'; }
+  sc.style.transform = 'none';
+  try { return await html2canvas($('sheet-' + doc), { scale, useCORS: true, logging: false, backgroundColor: '#ffffff', scrollX: 0, scrollY: -window.scrollY }); }
+  finally { sc.style.transform = prev; if (wasHidden) { pp.classList.add('hidden'); pp.style.cssText = ''; } }
+}
+function datesToRender() {
+  const iso = $('dateInput').value;
+  if (!iso) { alert('اختر التاريخ أولاً.'); return null; }
+  if (range === 'day') return [iso];
+  const d = parseISO(iso), n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  return Array.from({ length: n }, (_, i) => localISO(new Date(d.getFullYear(), d.getMonth(), i + 1)));
+}
+async function renderPages(fmt, scale, q) {
+  const dates = datesToRender(); if (!dates) return null;
+  const out = [];
+  const bar = $('progress');
+  if (dates.length > 1) bar.style.display = 'block';
+  try {
+    for (let i = 0; i < dates.length; i++) {
+      paint(dates[i]);
+      if (dates.length > 1) {
+        $('progressBar').style.width = Math.round((i + 1) / dates.length * 100) + '%';
+        $('progressText').textContent = `جاري تجهيز ${i + 1} من ${dates.length}`;
+      }
+      const c = await capture(scale);
+      out.push(c.toDataURL(fmt, q));
+    }
+  } finally { bar.style.display = 'none'; $('progressBar').style.width = '0'; refresh(); }
+  return out;
+}
+function fileBase() {
+  const d = driver(), iso = $('dateInput').value, month = iso.slice(0, 7);
+  const nm = d ? d.driverName.replace(/\s+/g, '_') : '';
+  const when = range === 'month' ? month : iso;
+  if (doc === 'contract') return `عقد_نقل_${iso}`;
+  if (doc === 'cash') return 'سند_قبض_' + nm + '_' + iso;
+  return (doc === 'manifest' ? 'كشف_ركاب_' : 'سجل_فحص_') + nm + '_' + when;
+}
+async function busy(fn) {
+  const btns = document.querySelectorAll('.actions button'); btns.forEach(b => b.disabled = true);
+  try { await fn(); } catch (e) { console.error(e); alert('حدث خطأ أثناء التجهيز. تأكد من اتصال الإنترنت (لتحميل مكتبات الإخراج) ثم أعد المحاولة.'); }
+  finally { btns.forEach(b => b.disabled = false); }
+}
+
+$('btnImg').onclick = () => busy(async () => {
+  const pages = await renderPages('image/png', 2); if (!pages) return;
+  const a = document.createElement('a'); a.href = pages[0]; a.download = fileBase() + '.png'; a.click();
+});
+$('btnPdf').onclick = () => busy(async () => {
+  const pages = await renderPages('image/jpeg', range === 'month' ? 1.8 : 2, 0.92); if (!pages) return;
+  const pdf = new jspdf.jsPDF('p', 'mm', 'a4');
+  pages.forEach((p, i) => { if (i) pdf.addPage(); pdf.addImage(p, 'JPEG', 0, 0, 210, 297); });
+  pdf.save(fileBase() + '.pdf');
+});
+$('btnPrint').onclick = () => busy(async () => {
+  const pages = await renderPages('image/jpeg', range === 'month' ? 1.8 : 2, 0.92); if (!pages) return;
+  const fr = document.createElement('iframe');
+  fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+  document.body.appendChild(fr);
+  const w = fr.contentWindow;
+  w.document.open();
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>@page{size:A4;margin:0}html,body{margin:0}img{display:block;width:210mm;height:297mm;page-break-after:always}img:last-child{page-break-after:auto}</style></head><body>' +
+    pages.map(p => `<img src="${p}">`).join('') + '</body></html>');
+  w.document.close();
+  const imgs = [...w.document.images];
+  await Promise.all(imgs.map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+  w.focus(); w.print();
+  setTimeout(() => fr.remove(), 60000);
+});
+
+$('btnView').onclick = () => {
+  $('previewPanel').classList.remove('hidden'); refresh(); fit();
+  $('previewPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+$('btnHide').onclick = () => $('previewPanel').classList.add('hidden');
+
+/* ---------- تشغيل ---------- */
+onDriver();
+setDoc(doc);
 </script>
 </body>
 </html>
