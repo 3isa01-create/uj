@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سند قبض</title>
+<script src="../data.js"></script>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #eef2f5; color: #222; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+header { background: #1e293b; color: #fff; padding: 14px 20px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+header h1 { margin: 0; font-size: 19px; }
+header a { color: #cbd5e1; font-size: 13px; text-decoration: none; }
+.layout { max-width: 720px; margin: 20px auto; padding: 0 16px; }
+.panel { background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,.08); padding: 20px; margin-bottom: 20px; min-width: 0; }
+.panel h2 { margin: 0 0 12px; font-size: 16px; color: #1e3a8a; }
+.hidden { display: none !important; }
+.field { margin-bottom: 13px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 5px; }
+input, select { width: 100%; padding: 10px; font-size: 15px; font-family: inherit; border: 1px solid #ccc; border-radius: 6px; outline: none; background: #fff; }
+input:focus, select:focus { border-color: #2563eb; }
+input[readonly] { background: #f8fafc; color: #555; }
+.sub { margin-top: 8px; }
+hr { border: none; border-top: 1px solid #e5e7eb; margin: 16px 0; }
+.sect { font-size: 13px; color: #64748b; font-weight: bold; margin: 4px 0 10px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions button { flex: 1 1 30%; min-width: 100px; padding: 12px 8px; font-size: 14px; font-weight: bold; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-family: inherit; }
+.actions button:disabled, .pv button:disabled { opacity: .5; cursor: wait; }
+.b-view { background: #2563eb; } .b-pdf { background: #16a34a; } .b-img { background: #0284c7; }
+.pv { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.pv h2 { margin: 0; }
+.pv div { display: flex; gap: 8px; }
+.pv button { padding: 8px 14px; font-size: 13px; font-weight: bold; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-family: inherit; background: #2563eb; }
+.pv button.gray { background: #64748b; }
+
+#previewBox { direction: ltr; margin: 0 auto; overflow: hidden; }
+#scaler { width: 800px; transform-origin: top left; }
+#sheet { position: relative; width: 800px; height: 1131px; background: #fff; box-shadow: 0 0 12px rgba(0,0,0,.18); direction: rtl; overflow: hidden; }
+#sheet > img { position: absolute; inset: 0; width: 800px; height: 1131px; }
+.v { position: absolute; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; font-weight: 700; color: #011f5d; line-height: 1.2; font-size: 20px; }
+.v.r { justify-content: flex-start; }
+</style>
+</head>
+<body>
+<header>
+  <h1>سند قبض</h1>
+  
+</header>
+
+<div class="layout">
+  <div class="panel">
+    <div class="sect">بيانات السائق والمركبة</div>
+    <div class="field">
+      <input id="driverSearch" placeholder="🔍 ابحث بالاسم أو اللوحة..." style="margin-bottom:6px">
+      <select id="driverSelect"></select>
+    </div>
+
+    <div class="sect">بيانات منسق الرحلة</div>
+    <div class="field"><label>اسم منسق الرحلة</label><input id="coordName"></div>
+    <div class="grid2">
+      <div class="field"><label>رقم الجواز</label><input id="passportNo" dir="ltr" style="text-align:right"></div>
+      <div class="field"><label>رقم التأشيرة</label><input id="visaNo" dir="ltr" style="text-align:right"></div>
+    </div>
+
+    <div class="sect">بيانات السند</div>
+    <div class="field"><label>الجهة المستفيدة</label><input id="benInput" value="مؤسسة تشغيل الفنادق"></div>
+    <div class="field">
+      <label>اتجاه الرحلة / الوجهة</label>
+      <select id="routeSelect"></select>
+      <input id="routeCustom" class="sub hidden" placeholder="اكتب الوجهة هنا">
+    </div>
+    <div class="grid2">
+      <div class="field"><label>أجرة النقل</label><input id="fareInput" placeholder="مثال: 500 ريال"></div>
+      <div class="field"><label>التاريخ</label><input id="dateInput" type="date"></div>
+    </div>
+
+    <hr>
+    <div class="actions">
+      <button class="b-view" id="btnView">👁️ عرض</button>
+      <button class="b-pdf" id="btnPdf">⬇️ PDF</button>
+      <button class="b-img" id="btnImg">🖼️ صورة</button>
+    </div>
+  </div>
+
+  <div class="panel hidden" id="previewPanel">
+    <div class="pv">
+      <h2>المعاينة</h2>
+      <div><button id="btnPrint">🖨️ طباعة</button><button id="btnHide" class="gray">إخفاء</button></div>
+    </div>
+    <div id="previewBox">
+      <div id="scaler">
+        <div id="sheet">
+          <img src="../contract-template.png" alt="">
+          <div class="v r" id="v_date" style="font-size:17px"></div>
+          <div class="v" id="v_p1">مؤسسة أجرة ركاب</div>
+          <div class="v" id="v_ben"></div>
+          <div class="v" id="v_coord"></div>
+          <div class="v" id="v_pass"></div>
+          <div class="v" id="v_visa"></div>
+          <div class="v" id="v_route"></div>
+          <div class="v" id="v_fare"><span id="v_fare_n"></span><span style="margin-right:.4em">ريال سعودي</span></div>
+          <div class="v" id="v_dname"></div>
+          <div class="v" id="v_did"></div>
+          <div class="v" id="v_plate"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const K = 800 / 2482; // مقياس الصورة الأصلية (2482 بكسل) إلى عرض 800
+const ROUTES = ['جدة إلى مكة ثم العودة إلى جدة','الطائف إلى مكة ثم العودة إلى الطائف','المدينة المنورة إلى مكة ثم العودة إلى المدينة المنورة','مكة المكرمة إلى جدة ثم العودة إلى مكة','مكة إلى الطائف ثم العودة إلى مكة','مكة المكرمة الى المطار','مكة المكرمة إلى المدينة المنورة'];
+
+// مواضع الخانات على الصورة (بكسلات الصورة الأصلية): [يمين، يسار، أعلى، أسفل]
+const BOX = {
+  v_date:  [1500, 2176, 600, 700],
+  v_p1:    [112, 1812, 1235, 1325],
+  v_ben:   [112, 1812, 1379, 1490],
+  v_coord: [938, 1812, 1660, 1772],
+  v_pass:  [494, 926, 1660, 1772],
+  v_visa:  [112, 484, 1660, 1772],
+  v_route: [133, 1760, 2024, 2136],
+  v_fare:  [133, 1760, 2148, 2259],
+  v_dname: [1306, 2358, 2903, 3002],
+  v_did:   [655, 1294, 2903, 3002],
+  v_plate: [124, 644, 2903, 3002]
+};
+for (const id in BOX) {
+  const [x0, x1, y0, y1] = BOX[id], e = $(id);
+  e.style.left = (x0 * K) + 'px'; e.style.top = (y0 * K) + 'px';
+  e.style.width = ((x1 - x0) * K) + 'px'; e.style.height = ((y1 - y0) * K) + 'px';
+}
+
+/* قوائم */
+function fillDrivers(f) {
+  const sel = $('driverSelect'), prev = sel.value;
+  sel.innerHTML = '';
+  transportData.forEach((d, i) => {
+    const t = `${d.driverName} (${d.plateNumber})`;
+    if (f && !t.includes(f)) return;
+    const o = document.createElement('option'); o.value = i; o.textContent = t; sel.appendChild(o);
+  });
+  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+fillDrivers('');
+$('routeSelect').innerHTML = ROUTES.map(r => `<option>${r}</option>`).join('') + '<option value="custom">-- وجهة أخرى (كتابة يدوية) --</option>';
+const localISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+$('dateInput').value = localISO(new Date());
+
+const arIndic = s => String(s).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const driver = () => transportData[$('driverSelect').value] || null;
+
+function fitText(e) {
+  e.style.fontSize = (e.id === 'v_date' ? 17 : 20) + 'px';
+  let s = parseFloat(e.style.fontSize);
+  while (e.scrollWidth > e.clientWidth && s > 9) { s -= 0.5; e.style.fontSize = s + 'px'; }
+}
+function refresh() {
+  const d = driver(), iso = $('dateInput').value;
+  let dt = null; if (iso) { const [y, m, dd] = iso.split('-').map(Number); dt = new Date(y, m - 1, dd); }
+  const set = (id, t) => { $(id).textContent = t; };
+  set('v_date', dt ? `${arIndic(String(dt.getDate()).padStart(2, '0'))} / ${arIndic(String(dt.getMonth() + 1).padStart(2, '0'))} / ${arIndic(dt.getFullYear())}م` : '');
+  set('v_ben', $('benInput').value.trim());
+  set('v_coord', $('coordName').value.trim());
+  set('v_pass', $('passportNo').value.trim());
+  set('v_visa', $('visaNo').value.trim());
+  set('v_route', $('routeSelect').value === 'custom' ? $('routeCustom').value.trim() : $('routeSelect').value);
+  const fv = $('fareInput').value.trim();
+  set('v_fare_n', fv);
+  $('v_fare_n').style.minWidth = fv ? '0' : '5ch';
+  set('v_dname', d ? d.driverName : '');
+  set('v_did', d ? d.idNumber : '');
+  set('v_plate', d ? d.plateNumber : '');
+  document.querySelectorAll('.v').forEach(fitText);
+}
+['coordName','passportNo','visaNo','benInput','routeCustom','fareInput'].forEach(id => $(id).oninput = refresh);
+$('dateInput').onchange = refresh;
+$('driverSelect').onchange = refresh;
+$('driverSearch').oninput = e => { fillDrivers(e.target.value.trim()); refresh(); };
+$('routeSelect').onchange = () => { $('routeCustom').classList.toggle('hidden', $('routeSelect').value !== 'custom'); refresh(); };
+
+function fit() {
+  const pp = $('previewPanel'), box = $('previewBox'), s = Math.min(1, ((pp.clientWidth || 700) - 40) / 800);
+  $('scaler').style.transform = `scale(${s})`;
+  box.style.width = (800 * s) + 'px'; box.style.height = (1131 * s) + 'px';
+}
+window.addEventListener('resize', fit);
+
+$('btnView').onclick = () => { $('previewPanel').classList.remove('hidden'); refresh(); fit(); $('previewPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+$('btnHide').onclick = () => $('previewPanel').classList.add('hidden');
+
+/* الإخراج */
+async function capture(scale) {
+  const sc = $('scaler'), prev = sc.style.transform, pp = $('previewPanel'), wasHidden = pp.classList.contains('hidden');
+  if (wasHidden) { pp.classList.remove('hidden'); pp.style.cssText = 'position:absolute;left:-9999px;top:0;width:900px'; }
+  sc.style.transform = 'none';
+  try { refresh(); return await html2canvas($('sheet'), { scale, useCORS: true, logging: false, backgroundColor: '#ffffff', scrollX: 0, scrollY: -window.scrollY }); }
+  finally { sc.style.transform = prev; if (wasHidden) { pp.classList.add('hidden'); pp.style.cssText = ''; } }
+}
+function fileBase() {
+  const d = driver();
+  return 'سند_قبض_' + (d ? d.driverName.replace(/\s+/g, '_') : '') + '_' + $('dateInput').value;
+}
+async function busy(fn) {
+  const b = document.querySelectorAll('button'); b.forEach(x => x.disabled = true);
+  try { await fn(); } catch (e) { console.error(e); alert('حدث خطأ أثناء التجهيز. تأكد من اتصال الإنترنت (لتحميل مكتبات الإخراج) ثم أعد المحاولة.'); }
+  finally { b.forEach(x => x.disabled = false); }
+}
+$('btnImg').onclick = () => busy(async () => {
+  const c = await capture(2); const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = fileBase() + '.png'; a.click();
+});
+$('btnPdf').onclick = () => busy(async () => {
+  const c = await capture(2), pdf = new jspdf.jsPDF('p', 'mm', 'a4');
+  pdf.addImage(c.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 210, 297); pdf.save(fileBase() + '.pdf');
+});
+$('btnPrint').onclick = () => busy(async () => {
+  const c = await capture(2), src = c.toDataURL('image/jpeg', 0.93);
+  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+  document.body.appendChild(fr);
+  const w = fr.contentWindow; w.document.open();
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>@page{size:A4;margin:0}html,body{margin:0}img{display:block;width:210mm;height:297mm}</style></head><body><img src="${src}"></body></html>`);
+  w.document.close();
+  await Promise.all([...w.document.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+  w.focus(); w.print(); setTimeout(() => fr.remove(), 60000);
+});
+
+refresh();
+</script>
+</body>
+</html>
